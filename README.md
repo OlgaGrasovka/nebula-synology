@@ -84,3 +84,5 @@ $env:NEBULA_UI_ADDR="127.0.0.1:4243"; go test -run TestEndToEnd -timeout 15m .  
 MIT, siehe [LICENSE](LICENSE). `webui/nebsvc` ist eine angepasste Kopie von `github.com/slackhq/nebula/service`
 (MIT-Lizenz, siehe `webui/nebsvc/LICENSE-nebula`), erweitert um ICMP-Ping. Nebula ist ein Projekt von Slack/Defined Networking;
 dieses Paket ist kein offizielles Produkt von Nebula oder Synology.
+
+@Made With Claude
