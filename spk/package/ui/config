@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "com.community.nebula": {
+            "type": "url",
+            "title": "Nebula",
+            "desc": "Nebula-Verbindungen verwalten und überwachen",
+            "icon": "images/nebula_{0}.png",
+            "allUsers": false,
+            "protocol": "http",
+            "port": "4243",
+            "url": "/"
+        }
+    }
+}

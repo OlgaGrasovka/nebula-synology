@@ -1,0 +1,6 @@
+#!/bin/sh
+# Wird als Paket-Benutzer ausgeführt. Die Verzeichnisse legt nebula-webui beim Start selbst an.
+# Reste der alten Version mit Debug-SSH entfernen.
+VAR="${SYNOPKG_PKGVAR:-/var/packages/nebula/var}"
+rm -rf "${VAR}/ssh"
+exit 0

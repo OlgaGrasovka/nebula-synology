@@ -1,0 +1,26 @@
+# Build-Ergebnisse (werden von build.py bzw. GitHub Actions erzeugt)
+/dist/
+/.cache/
+*.spk
+
+# Go
+webui/nebula-webui
+webui/*.exe
+*.test
+*.out
+
+# Python
+__pycache__/
+*.pyc
+
+# Editoren und Betriebssysteme
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dropbox-Konfliktkopien
+*(Konflikt*
+*conflicted copy*

@@ -1,0 +1,102 @@
+# Baut die Synology-Pakete bei jedem Push und Pull Request.
+# Bei einem Tag der Form v<Nebula-Version>-<Revision> (z. B. v1.12.0-7) wird zusätzlich
+# ein GitHub-Release mit allen .spk-Dateien und SHA256SUMS.txt angelegt. Liegt unter
+# .github/release-notes/<Tag>.md eine Datei, wird sie als Beschreibung des Releases verwendet.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: webui/go.mod
+          cache-dependency-path: webui/go.sum
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Vet und Tests (inkl. Ende-zu-Ende-Test)
+        working-directory: webui
+        run: |
+          go vet ./...
+          go test -race -count=1 -timeout 10m ./...
+
+      - name: Revision bestimmen
+        id: rev
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME#v}"            # z. B. 1.12.0-7
+            want="${tag%-*}"                      # 1.12.0
+            rev="${tag##*-}"                      # 7
+            have="$(cd webui && go list -m -f '{{.Version}}' github.com/slackhq/nebula)"
+            have="${have#v}"
+            if [[ "$want" != "$have" || ! "$rev" =~ ^[0-9]+$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME passt nicht: erwartet v$have-<Revision>"
+              exit 1
+            fi
+          else
+            rev="0"                               # Entwicklungs-Builds: Revision 0, nur zum Testen
+          fi
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+
+      - name: Pakete bauen
+        run: |
+          python3 build.py --rev "${{ steps.rev.outputs.rev }}"
+          cd dist && sha256sum *.spk > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spk-pakete
+          path: |
+            dist/*.spk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4   # für die Release-Notizen in .github/release-notes/
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: spk-pakete
+          path: dist
+
+      - name: Release anlegen oder aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/$GITHUB_REF_NAME.md"
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Release wurde schon von Hand angelegt: Dateien durch die hier gebauten ersetzen.
+            gh release upload "$GITHUB_REF_NAME" dist/*.spk dist/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            if [[ -f "$notes" ]]; then
+              notes_arg=(--notes-file "$notes")
+            else
+              notes_arg=(--generate-notes)
+            fi
+            gh release create "$GITHUB_REF_NAME" dist/*.spk dist/SHA256SUMS.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Nebula für Synology $GITHUB_REF_NAME" \
+              "${notes_arg[@]}"
+          fi

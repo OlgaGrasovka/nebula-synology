@@ -1,0 +1,13 @@
+# Textdateien immer mit LF ins Repository; die Shell-Skripte laufen auf dem NAS
+# und dürfen auch im ausgecheckten Zustand unter Windows keine CRLF-Zeilenenden bekommen.
+* text=auto eol=lf
+
+spk/scripts/*     text eol=lf
+spk/INFO.in       text eol=lf
+spk/conf/*        text eol=lf
+spk/package/app/* text eol=lf
+spk/package/ui/config text eol=lf
+
+*.png binary
+*.PNG binary
+*.spk binary

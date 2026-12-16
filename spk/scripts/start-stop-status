@@ -1,0 +1,83 @@
+#!/bin/sh
+# Nebula für Synology DSM 7.2+ – Start/Stop-Skript (läuft als Paket-Benutzer "nebula")
+
+PKG="nebula"
+TARGET="/var/packages/${PKG}/target"
+VAR="${SYNOPKG_PKGVAR:-/var/packages/${PKG}/var}"
+BIN="${TARGET}/bin/nebula-webui"
+PIDFILE="${VAR}/webui.pid"
+LOG="${VAR}/webui.log"
+PORT="4243"
+
+is_running() {
+    [ -f "${PIDFILE}" ] || return 1
+    PID="$(cat "${PIDFILE}" 2>/dev/null)"
+    [ -n "${PID}" ] && kill -0 "${PID}" 2>/dev/null
+}
+
+start_daemon() {
+    if is_running; then
+        return 0
+    fi
+    mkdir -p "${VAR}"
+    # Log klein halten
+    if [ -f "${LOG}" ] && [ "$(wc -c < "${LOG}")" -gt 1048576 ]; then
+        mv -f "${LOG}" "${LOG}.1"
+    fi
+    echo "$(date '+%Y-%m-%d %H:%M:%S') starte nebula-webui auf Port ${PORT}" >> "${LOG}"
+    cd "${VAR}" || return 1
+    "${BIN}" -port "${PORT}" -vardir "${VAR}" >> "${LOG}" 2>&1 < /dev/null &
+    echo $! > "${PIDFILE}"
+    sleep 1
+    if ! is_running; then
+        echo "nebula-webui konnte nicht gestartet werden, siehe ${LOG}" >> "${LOG}"
+        return 1
+    fi
+    return 0
+}
+
+stop_daemon() {
+    if is_running; then
+        kill -TERM "${PID}" 2>/dev/null
+        i=0
+        while [ $i -lt 20 ]; do
+            is_running || break
+            sleep 1
+            i=$((i + 1))
+        done
+        if is_running; then
+            kill -KILL "${PID}" 2>/dev/null
+        fi
+    fi
+    rm -f "${PIDFILE}"
+    return 0
+}
+
+case "$1" in
+    start)
+        start_daemon
+        exit $?
+        ;;
+    stop)
+        stop_daemon
+        exit 0
+        ;;
+    restart)
+        stop_daemon
+        start_daemon
+        exit $?
+        ;;
+    status)
+        if is_running; then
+            exit 0
+        fi
+        exit 3
+        ;;
+    log)
+        echo "${LOG}"
+        exit 0
+        ;;
+    *)
+        exit 1
+        ;;
+esac

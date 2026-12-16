@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nebula</title>
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+:root {
+  --bg: #0f1d25;
+  --panel: #152833;
+  --panel-2: #1b3240;
+  --line: #24404f;
+  --text: #e6edf0;
+  --muted: #8ea6b3;
+  --accent: #e8823a;
+  --accent-ink: #1a1006;
+  --ok: #4cc38a;
+  --warn: #e8b43a;
+  --bad: #e5645a;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+
+header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+header img { width: 44px; height: 44px; border-radius: 10px; }
+header h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+header .sub { color: var(--muted); font-size: 12.5px; }
+header .spacer { flex: 1; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px;
+  background: var(--panel-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(76,195,138,.18); }
+.dot.warn { background: var(--warn); }
+.dot.bad { background: var(--bad); }
+
+button { font: inherit; font-size: 13px; font-weight: 600; border: 1px solid var(--line); background: var(--panel-2);
+  color: var(--text); border-radius: 8px; padding: 7px 13px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.primary:hover:not(:disabled) { filter: brightness(1.08); border-color: var(--accent); }
+button.ghost { background: transparent; }
+button.danger:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+
+.banner { border: 1px solid var(--accent); background: rgba(232,130,58,.08); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 16px; }
+.banner h3 { margin: 0 0 6px; font-size: 14.5px; color: var(--accent); }
+code { font-family: var(--mono); font-size: 12.5px; background: rgba(0,0,0,.25); padding: 1px 6px; border-radius: 5px; word-break: break-all; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 15px; min-width: 0; }
+.tile .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+.tile .value { font-size: 21px; font-weight: 650; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.tile .hint { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+.card > .head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.card > .head h2 { font-size: 15px; margin: 0; }
+.card > .head .count { color: var(--muted); font-size: 12.5px; }
+.card > .head .spacer { flex: 1; }
+.card > .body { padding: 14px 16px; }
+.empty { color: var(--muted); padding: 18px 16px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 16px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+tr:last-child td { border-bottom: 0; }
+td.mono { font-family: var(--mono); font-size: 12.5px; }
+td .sub { color: var(--muted); font-size: 12px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge.direct { background: rgba(76,195,138,.14); color: var(--ok); }
+.badge.relay { background: rgba(232,130,58,.16); color: var(--accent); }
+.badge.pending, .badge.none { background: rgba(142,166,179,.14); color: var(--muted); }
+.badge.lh { background: rgba(230,237,240,.10); color: var(--text); font-weight: 500; }
+
+textarea { width: 100%; min-height: 340px; resize: vertical; background: #0b161c; color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 12px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; tab-size: 2; }
+textarea:focus { outline: 2px solid rgba(232,130,58,.5); outline-offset: 0; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.row .spacer { flex: 1; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.result { margin-top: 12px; border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap;
+  word-break: break-word; max-height: 260px; overflow: auto; border: 1px solid var(--line); background: #0b161c; }
+.result.ok { border-color: rgba(76,195,138,.5); }
+.result.bad { border-color: rgba(229,100,90,.6); }
+.result .title { font-family: system-ui, sans-serif; font-weight: 600; font-size: 13px; display: block; margin-bottom: 4px; }
+
+.pki-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pki-slot { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.pki-slot .name { font-weight: 600; }
+.pki-slot .path { font-family: var(--mono); font-size: 11.5px; color: var(--muted); word-break: break-all; margin: 3px 0 8px; }
+.pki-slot .state { font-size: 12px; }
+
+pre.log { margin: 0; padding: 12px 16px; font-family: var(--mono); font-size: 11.8px; line-height: 1.5; max-height: 360px; overflow: auto;
+  white-space: pre-wrap; word-break: break-word; background: #0b161c; }
+.log .l-err { color: var(--bad); }
+.log .l-warn { color: var(--warn); }
+.log .l-web { color: var(--accent); }
+
+table.fwd td { padding: 6px 10px; }
+table.fwd input[type=text], table.fwd input[type=number] { font: inherit; font-size: 13px; background: #0b161c; color: var(--text);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; width: 100%; min-width: 0; }
+table.fwd input.name { min-width: 150px; }
+table.fwd input.port { width: 90px; }
+table.fwd input.target { min-width: 150px; font-family: var(--mono); font-size: 12.5px; }
+table.fwd input:focus { outline: 2px solid rgba(232,130,58,.5); }
+.mono { font-family: var(--mono); }
+.toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 14px; max-width: min(420px, calc(100vw - 32px)); box-shadow: 0 8px 30px rgba(0,0,0,.35); opacity: 0; transform: translateY(8px);
+  transition: .2s; pointer-events: none; }
+.toast.show { opacity: 1; transform: none; }
+.toast.bad { border-color: var(--bad); }
+.lang { min-width: 42px; }
+footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 8px; }
+
+@media (max-width: 860px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pki-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .tiles { grid-template-columns: 1fr; }
+  th, td { padding: 8px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <img src="icon.png" alt="">
+  <div>
+    <h1>Nebula</h1>
+    <div class="sub" id="subline">Synology</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="actions">
+    <span class="pill" id="svcPill"><span class="dot"></span><span data-i18n="loading"></span></span>
+    <button id="btnStart" onclick="svc('start')" data-i18n="btnStart"></button>
+    <button id="btnRestart" onclick="svc('restart')" data-i18n="btnRestart"></button>
+    <button id="btnStop" class="danger" onclick="svc('stop')" data-i18n="btnStop"></button>
+    <button id="btnLang" class="ghost lang" onclick="toggleLang()" data-i18n-title="langTitle"></button>
+  </div>
+</header>
+
+<div class="banner" id="cfgErrBanner" hidden>
+  <h3 data-i18n="cfgErrTitle"></h3>
+  <div id="cfgErrText" class="small mono"></div>
+</div>
+
+<section class="tiles">
+  <div class="tile"><div class="label" data-i18n="tileVersion"></div><div class="value" id="tVersion">–</div><div class="hint" id="tVersionHint">&nbsp;</div></div>
+  <div class="tile"><div class="label" data-i18n="tileSelf"></div><div class="value" id="tSelf">–</div><div class="hint" id="tSelfHint">&nbsp;</div></div>
+  <div class="tile"><div class="label" data-i18n="tilePing"></div><div class="value" id="tPing">–</div><div class="hint" id="tPingHint">&nbsp;</div></div>
+  <div class="tile"><div class="label" data-i18n="tileConn"></div><div class="value" id="tConn">–</div><div class="hint" id="tConnHint">&nbsp;</div></div>
+</section>
+
+<section class="card">
+  <div class="head"><h2>Lighthouses</h2><span class="count" id="lhCount"></span><div class="spacer"></div><span class="muted small" id="lhNote"></span></div>
+  <div id="lhBody"><div class="empty" data-i18n="noData"></div></div>
+</section>
+
+<section class="card">
+  <div class="head"><h2 data-i18n="hostsTitle"></h2><span class="count" id="hostCount"></span><div class="spacer"></div><span class="muted small" id="hostNote"></span></div>
+  <div id="hostBody"><div class="empty" data-i18n="noData"></div></div>
+</section>
+
+<section class="card">
+  <div class="head"><h2 data-i18n="fwdTitle"></h2><span class="count" id="fwdCount"></span><div class="spacer"></div>
+    <span class="muted small" data-i18n="fwdSub"></span></div>
+  <div class="body">
+    <div class="muted small" style="margin-bottom:10px" data-i18n-html="fwdIntro"></div>
+    <div class="table-wrap"><table class="fwd">
+      <thead><tr><th data-i18n="thActive"></th><th>Name</th><th data-i18n="thPort"></th><th data-i18n="thTarget"></th><th>Status</th><th></th></tr></thead>
+      <tbody id="fwdBody"></tbody>
+    </table></div>
+    <div class="row">
+      <button onclick="addForward()" data-i18n="fwdAdd"></button>
+      <div class="spacer"></div>
+      <span class="muted small" id="fwdDirty"></span>
+      <button class="primary" id="btnFwdSave" onclick="saveForwards()" data-i18n="fwdSave"></button>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="head">
+    <h2 data-i18n="cfgTitle"></h2>
+    <span class="count" id="cfgState"></span>
+    <div class="spacer"></div>
+    <a class="small" href="api/config/download" id="cfgDownload" data-i18n="cfgDownload"></a>
+  </div>
+  <div class="body">
+    <div class="muted small" style="margin-bottom:8px" data-i18n-html="cfgIntro"></div>
+    <textarea id="cfgText" spellcheck="false" data-i18n-ph="cfgPlaceholder"></textarea>
+    <div class="row">
+      <input type="file" id="cfgFile" accept=".yml,.yaml,text/yaml,text/plain" hidden>
+      <button onclick="$('cfgFile').click()" data-i18n="cfgLoadFile"></button>
+      <button onclick="loadConfig()" class="ghost" data-i18n="cfgLoadInstalled"></button>
+      <div class="spacer"></div>
+      <button id="btnTest" onclick="testConfig()" data-i18n="cfgTest"></button>
+      <button id="btnInstall" class="primary" onclick="installConfig()" data-i18n="cfgInstall"></button>
+    </div>
+    <div id="cfgResult"></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="head"><h2 data-i18n="pkiTitle"></h2><div class="spacer"></div><span class="muted small" data-i18n="pkiSub"></span></div>
+  <div class="body">
+    <div class="pki-grid" id="pkiGrid"></div>
+    <div class="row small muted" id="pkiHint"></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="head"><h2 data-i18n="logTitle"></h2><div class="spacer"></div>
+    <label class="small muted"><input type="checkbox" id="logFollow" checked> live</label>
+  </div>
+  <pre class="log" id="logBox">…</pre>
+</section>
+
+<footer id="footer"></footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+
+// ------------------------------------------------------------ Sprache
+const I18N = {
+  de: {
+    langTitle: "Switch to English", loading: "Lade …",
+    btnStart: "Starten", btnRestart: "Neu starten", btnStop: "Stoppen",
+    cfgErrTitle: "Konfiguration nicht lesbar",
+    tileVersion: "Nebula-Version", tileSelf: "Dieser Knoten", tilePing: "Lighthouse-Ping", tileConn: "Verbunden",
+    noData: "Keine Daten.",
+    hostsTitle: "Verbundene Clients",
+    fwdTitle: "Port-Weiterleitungen", fwdSub: "Nebula-IP:Port → Dienst auf dem NAS",
+    fwdIntro: "Nebula läuft in einem eigenen Netzwerk-Stack. Andere Geräte im Nebula-Netz erreichen die Dienste des NAS " +
+      "deshalb über diese Weiterleitungen (nur TCP). Die Nebula-Firewall (<code>firewall.inbound</code>) muss die Ports zulassen.",
+    thActive: "Aktiv", thPort: "Port (Nebula)", thTarget: "Ziel auf dem NAS",
+    fwdAdd: "+ Weiterleitung", fwdSave: "Übernehmen",
+    cfgTitle: "Konfiguration (config.yml)", cfgDownload: "Herunterladen",
+    cfgIntro: "Datei auswählen oder Inhalt einfügen. Vor der Installation wird die Konfiguration wie mit <code>nebula -test</code> geprüft; " +
+      "danach wird Nebula neu gestartet. <code>tun</code>-Einstellungen haben im Userspace-Modus keine Wirkung.",
+    cfgPlaceholder: "# config.yml hier einfügen …",
+    cfgLoadFile: "Datei laden …", cfgLoadInstalled: "Installierte laden", cfgTest: "Prüfen", cfgTesting: "Prüfe …",
+    cfgInstall: "Installieren & neu starten", cfgInstalling: "Installiere …",
+    pkiTitle: "Zertifikate & Schlüssel", pkiSub: "optional – alternativ direkt in die config.yml einbetten",
+    logTitle: "Protokoll",
+
+    unreachable: "Web-Oberfläche nicht erreichbar",
+    stRunning: "Läuft", stStopped: "Gestoppt", stNoconfig: "Keine Konfiguration", stRestarting: "Startet neu …",
+    webui: "Web-Oberfläche", lastExit: "Zuletzt: ",
+    fwdActiveCount: "({0} aktiv)", fwdNotSaved: "nicht übernommen", fwdOff: "aus", notRunning: "Nebula läuft nicht",
+    fwdActive: "aktiv", fwdOpen: "{0} offen", remove: "Entfernen",
+    fwdNone: "Keine Weiterleitungen – Dienste des NAS sind über Nebula nicht erreichbar.",
+    unsaved: "Ungespeicherte Änderungen", error: "Fehler", fwdSaved: "Weiterleitungen übernommen.",
+    roleLh: "Rolle: Lighthouse", roleNode: "Rolle: Knoten", noConfig: "keine Konfiguration",
+    waitNebula: "warte auf Nebula …", selfIsLh: "dieser Knoten ist Lighthouse", noLhCfg: "keine Lighthouses konfiguriert",
+    measuring: "messe …", noAnswer: "keine Antwort", reachable: "{0} von {1} erreichbar",
+    connHint: "{0} direkt · {1} Relay", connPending: " · {0} verbindend",
+    mDirect: "Direkt", mRelay: "Relay", mPending: "Verbindet …", mNone: "Kein Tunnel",
+    lhNote: "Ping über den Nebula-Tunnel, alle 10 s", lhSelf: "Dieser Knoten ist selbst ein Lighthouse.",
+    lhNoneCfg: "In der Konfiguration sind keine <code>lighthouse.hosts</code> eingetragen.", noCfgYet: "Noch keine Konfiguration installiert.",
+    thPublic: "Öffentliche Adresse", thTunnel: "Tunnel", thLoss: "Verlust",
+    asOf: "Stand {0}", noTunnels: "Keine aktiven Tunnel.", notRunningDot: "Nebula läuft nicht.",
+    thConn: "Verbindung", thEndpoint: "Endpunkt", thGroups: "Gruppen", via: "über {0}",
+    confirmStop: "Nebula wirklich stoppen? Bestehende Tunnel werden getrennt.",
+    started: "Nebula gestartet.", stopped: "Nebula gestoppt.", restarted: "Nebula neu gestartet.",
+    cfgInstalled: "installiert", cfgNone: "noch keine installiert",
+    fileTooBig: "Datei zu groß (max. 1 MB).", fileLoaded: "{0} geladen – noch nicht installiert.",
+    cfgValid: "Konfiguration ist gültig.", cfgInvalid: "Konfiguration ist fehlerhaft.",
+    cfgEmpty: "Die Konfiguration ist leer.", confirmInstall: "Konfiguration installieren und Nebula neu starten?",
+    installedOk: "Installiert – Nebula wurde neu gestartet.", installFailed: "Installation fehlgeschlagen.",
+    cfgInstalledToast: "Konfiguration installiert.",
+    pkiCa: "CA-Zertifikat", pkiCert: "Host-Zertifikat", pkiKey: "Host-Schlüssel",
+    replace: "Ersetzen …", upload: "Hochladen …", del: "Löschen", present: "vorhanden", missing: "fehlt",
+    pkiHint: "In der config.yml so eintragen:", pkiInsert: "In Editor übernehmen",
+    saved: "{0} gespeichert.", confirmDelete: "{0} löschen?",
+    pkiReplaced: "pki-Abschnitt ersetzt – noch nicht installiert.", pkiInserted: "pki-Abschnitt eingefügt – noch nicht installiert.",
+    noOutput: "Noch keine Ausgaben.", badResponse: "Antwort unlesbar (HTTP {0})",
+    days: "T",
+  },
+  en: {
+    langTitle: "Auf Deutsch umschalten", loading: "Loading …",
+    btnStart: "Start", btnRestart: "Restart", btnStop: "Stop",
+    cfgErrTitle: "Configuration cannot be read",
+    tileVersion: "Nebula version", tileSelf: "This node", tilePing: "Lighthouse ping", tileConn: "Connected",
+    noData: "No data.",
+    hostsTitle: "Connected clients",
+    fwdTitle: "Port forwards", fwdSub: "Nebula IP:port → service on the NAS",
+    fwdIntro: "Nebula runs in its own network stack. Other devices in the Nebula network therefore reach the services of the NAS " +
+      "through these forwards (TCP only). The Nebula firewall (<code>firewall.inbound</code>) must allow the ports.",
+    thActive: "Active", thPort: "Port (Nebula)", thTarget: "Target on the NAS",
+    fwdAdd: "+ Forward", fwdSave: "Apply",
+    cfgTitle: "Configuration (config.yml)", cfgDownload: "Download",
+    cfgIntro: "Choose a file or paste the content. Before installing, the configuration is checked like <code>nebula -test</code> does; " +
+      "Nebula is restarted afterwards. <code>tun</code> settings have no effect in userspace mode.",
+    cfgPlaceholder: "# paste config.yml here …",
+    cfgLoadFile: "Load file …", cfgLoadInstalled: "Load installed", cfgTest: "Check", cfgTesting: "Checking …",
+    cfgInstall: "Install & restart", cfgInstalling: "Installing …",
+    pkiTitle: "Certificates & keys", pkiSub: "optional – or embed them directly in config.yml",
+    logTitle: "Log",
+
+    unreachable: "Web interface not reachable",
+    stRunning: "Running", stStopped: "Stopped", stNoconfig: "No configuration", stRestarting: "Restarting …",
+    webui: "Web interface", lastExit: "Last event: ",
+    fwdActiveCount: "({0} active)", fwdNotSaved: "not applied", fwdOff: "off", notRunning: "Nebula is not running",
+    fwdActive: "active", fwdOpen: "{0} open", remove: "Remove",
+    fwdNone: "No forwards – the services of the NAS cannot be reached through Nebula.",
+    unsaved: "Unsaved changes", error: "Error", fwdSaved: "Forwards applied.",
+    roleLh: "Role: lighthouse", roleNode: "Role: node", noConfig: "no configuration",
+    waitNebula: "waiting for Nebula …", selfIsLh: "this node is a lighthouse", noLhCfg: "no lighthouses configured",
+    measuring: "measuring …", noAnswer: "no answer", reachable: "{0} of {1} reachable",
+    connHint: "{0} direct · {1} relay", connPending: " · {0} connecting",
+    mDirect: "Direct", mRelay: "Relay", mPending: "Connecting …", mNone: "No tunnel",
+    lhNote: "Ping through the Nebula tunnel, every 10 s", lhSelf: "This node is a lighthouse itself.",
+    lhNoneCfg: "The configuration has no <code>lighthouse.hosts</code> entries.", noCfgYet: "No configuration installed yet.",
+    thPublic: "Public address", thTunnel: "Tunnel", thLoss: "Loss",
+    asOf: "as of {0}", noTunnels: "No active tunnels.", notRunningDot: "Nebula is not running.",
+    thConn: "Connection", thEndpoint: "Endpoint", thGroups: "Groups", via: "via {0}",
+    confirmStop: "Really stop Nebula? Existing tunnels will be closed.",
+    started: "Nebula started.", stopped: "Nebula stopped.", restarted: "Nebula restarted.",
+    cfgInstalled: "installed", cfgNone: "none installed yet",
+    fileTooBig: "File too large (max. 1 MB).", fileLoaded: "{0} loaded – not installed yet.",
+    cfgValid: "Configuration is valid.", cfgInvalid: "Configuration is invalid.",
+    cfgEmpty: "The configuration is empty.", confirmInstall: "Install the configuration and restart Nebula?",
+    installedOk: "Installed – Nebula was restarted.", installFailed: "Installation failed.",
+    cfgInstalledToast: "Configuration installed.",
+    pkiCa: "CA certificate", pkiCert: "Host certificate", pkiKey: "Host key",
+    replace: "Replace …", upload: "Upload …", del: "Delete", present: "present", missing: "missing",
+    pkiHint: "Add this to config.yml:", pkiInsert: "Insert into editor",
+    saved: "{0} saved.", confirmDelete: "Delete {0}?",
+    pkiReplaced: "pki section replaced – not installed yet.", pkiInserted: "pki section inserted – not installed yet.",
+    noOutput: "No output yet.", badResponse: "Unreadable response (HTTP {0})",
+    days: "d",
+  },
+};
+
+function pickLang() {
+  const saved = localStorage.getItem("nebula.lang");
+  if (saved === "de" || saved === "en") return saved;
+  return /^de\b/i.test(navigator.language || "") ? "de" : "en";
+}
+let LANG = pickLang();
+
+// t("key", a, b) setzt {0}, {1} … ein.
+function t(key, ...args) {
+  const s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
+  return s.replace(/\{(\d+)\}/g, (_, i) => String(args[+i]));
+}
+// tx() wählt bei zweisprachigen Server-Texten ({de, en}) die aktuelle Sprache.
+function tx(v) {
+  if (v == null) return "";
+  if (typeof v === "object") return v[LANG] || v.en || v.de || "";
+  return String(v);
+}
+const locale = () => (LANG === "de" ? "de-DE" : "en-GB");
+const fmtTime = (d) => new Date(d).toLocaleString(locale());
+
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
+  $("btnLang").textContent = LANG === "de" ? "EN" : "DE";
+}
+
+function toggleLang() {
+  LANG = LANG === "de" ? "en" : "de";
+  localStorage.setItem("nebula.lang", LANG);
+  applyLang();
+  $("cfgResult").innerHTML = "";
+  if (lastStatus) render(lastStatus);
+  if (lastCfg) renderCfgState(lastCfg);
+  loadPki();
+  loadLogs();
+}
+
+// ------------------------------------------------------------ Hilfsfunktionen
+const PKI = [
+  { name: "ca.crt", label: "pkiCa", key: "ca" },
+  { name: "host.crt", label: "pkiCert", key: "cert" },
+  { name: "host.key", label: "pkiKey", key: "key" },
+];
+let lastStatus = null;
+let lastCfg = null;
+let cfgLoaded = false;
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function toast(msg, bad) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => (el.className = "toast"), 3800);
+}
+// Der Header X-Nebula-UI schützt vor fremden Webseiten, die Formulare an die Oberfläche schicken (CSRF).
+async function api(path, opts) {
+  opts = Object.assign({}, opts);
+  opts.headers = Object.assign({ "X-Nebula-UI": "1" }, opts.headers);
+  const r = await fetch(path, opts);
+  try { return await r.json(); } catch (e) { throw new Error(t("badResponse", r.status)); }
+}
+function postJSON(path, body) {
+  return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+// Zeigt eine Fehlermeldung des Servers an; gibt true zurück, wenn die Antwort ein Fehler war.
+function failed(r) {
+  if (r && r.ok !== false) return false;
+  toast(tx(r && r.error) || t("error"), true);
+  return true;
+}
+function fmtDuration(sec) {
+  if (sec == null) return "";
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return d + " " + t("days") + " " + h + " h";
+  if (h) return h + " h " + m + " min";
+  if (m) return m + " min";
+  return sec + " s";
+}
+function fmtMs(v) {
+  if (v == null) return "–";
+  if (v < 0.1) return "< " + (0.1).toLocaleString(locale()) + " ms";
+  return (v < 10 ? v.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : Math.round(v)) + " ms";
+}
+const stripPrefix = (ip) => String(ip || "").replace(/\/\d+$/, "");
+const dotHtml = (cls, mr) => '<span class="dot ' + cls + '" style="display:inline-block;margin-right:' + mr + 'px"></span>';
+
+// ------------------------------------------------------------ Status
+async function refresh() {
+  let s;
+  try { s = await api("api/status"); }
+  catch (e) { setPill("bad", t("unreachable")); return; }
+  lastStatus = s;
+  render(s);
+  if (!cfgLoaded) { cfgLoaded = true; loadConfig(true); }
+}
+
+function render(s) {
+  renderService(s);
+  renderCfgError(s);
+  renderTiles(s);
+  renderLighthouses(s);
+  renderHosts(s);
+  renderForwards(s);
+}
+
+function setPill(kind, text) {
+  $("svcPill").innerHTML = '<span class="dot ' + kind + '"></span><span>' + esc(text) + "</span>";
+}
+
+function renderService(s) {
+  const sv = s.service;
+  const map = {
+    running: ["ok", "stRunning"],
+    stopped: ["", "stStopped"],
+    noconfig: ["warn", "stNoconfig"],
+    restarting: ["warn", "stRestarting"],
+  };
+  const [k, key] = map[sv.state] || ["", null];
+  const label = key ? t(key) : sv.state;
+  setPill(k, label + (sv.state === "running" && sv.uptimeSec != null ? " · " + fmtDuration(sv.uptimeSec) : ""));
+  $("btnStart").disabled = sv.state === "running" || sv.state === "noconfig";
+  $("btnStop").disabled = sv.state === "stopped" || sv.state === "noconfig";
+  $("btnRestart").disabled = sv.state === "noconfig";
+  $("subline").textContent = "Synology · " + t("webui") + " " + s.webuiVersion;
+  $("footer").textContent = sv.lastExit ? t("lastExit") + tx(sv.lastExit) + (sv.lastExitAt ? " (" + fmtTime(sv.lastExitAt) + ")" : "") : "";
+}
+
+function renderCfgError(s) {
+  const err = s.config.parseError;
+  $("cfgErrBanner").hidden = !err;
+  if (err) $("cfgErrText").textContent = err;
+}
+
+// ------------------------------------------------------------ Weiterleitungen
+let fwdRules = null;   // lokale, bearbeitbare Kopie
+let fwdDirty = false;
+
+function renderForwards(s) {
+  const list = s.forwards || [];
+  if (!fwdDirty) {
+    fwdRules = list.map((f) => ({ name: f.name, port: f.port, target: f.target, enabled: f.enabled }));
+    drawForwardRows();
+  }
+  const byPort = {};
+  list.forEach((f) => (byPort[f.port] = f));
+  const running = s.service.state === "running";
+  const ip = stripPrefix(s.self && s.self.ips && s.self.ips[0]);
+  $("fwdCount").textContent = list.length ? t("fwdActiveCount", list.filter((f) => f.active).length) : "";
+  (fwdRules || []).forEach((r, i) => {
+    const cell = $("fwdState" + i);
+    if (!cell) return;
+    const st = byPort[r.port];
+    let h;
+    if (fwdDirty) h = '<span class="muted">' + t("fwdNotSaved") + "</span>";
+    else if (!r.enabled) h = '<span class="muted">' + t("fwdOff") + "</span>";
+    else if (!running) h = '<span class="muted">' + t("notRunning") + "</span>";
+    else if (st && st.error) h = '<span style="color:var(--bad)">' + esc(st.error) + "</span>";
+    else if (st && st.active) h = '<span class="badge direct">' + t("fwdActive") + '</span> <span class="sub">' + (ip ? esc(ip + ":" + r.port) : "") +
+      (st.connections ? " · " + t("fwdOpen", st.connections) : "") + "</span>";
+    else h = '<span class="muted">–</span>';
+    cell.innerHTML = h;
+  });
+}
+
+function setFwdDirty(v) {
+  fwdDirty = v;
+  $("fwdDirty").textContent = v ? t("unsaved") : "";
+  $("btnFwdSave").disabled = !v;
+}
+
+function drawForwardRows() {
+  const rows = (fwdRules || []).map((r, i) =>
+    "<tr>" +
+    '<td><input type="checkbox" ' + (r.enabled ? "checked" : "") + ' onchange="fwdEdit(' + i + ',\'enabled\',this.checked)"></td>' +
+    '<td><input type="text" class="name" value="' + esc(r.name) + '" oninput="fwdEdit(' + i + ',\'name\',this.value)"></td>' +
+    '<td><input type="number" class="port" min="1" max="65535" value="' + esc(r.port) + '" oninput="fwdEdit(' + i + ',\'port\',this.value)"></td>' +
+    '<td><input type="text" class="target" value="' + esc(r.target) + '" placeholder="127.0.0.1:5001" oninput="fwdEdit(' + i + ',\'target\',this.value)"></td>' +
+    '<td id="fwdState' + i + '"></td>' +
+    '<td><button class="ghost danger" title="' + esc(t("remove")) + '" onclick="fwdRemove(' + i + ')">✕</button></td></tr>').join("");
+  $("fwdBody").innerHTML = rows || '<tr><td colspan="6" class="muted">' + t("fwdNone") + "</td></tr>";
+  setFwdDirty(fwdDirty);
+}
+
+function fwdEdit(i, key, val) {
+  if (key === "port") val = parseInt(val, 10) || 0;
+  fwdRules[i][key] = val;
+  if (!fwdDirty) setFwdDirty(true);
+}
+function fwdRemove(i) { fwdRules.splice(i, 1); fwdDirty = true; drawForwardRows(); }
+function addForward() {
+  fwdRules = fwdRules || [];
+  fwdRules.push({ name: "", port: 0, target: "127.0.0.1:", enabled: true });
+  fwdDirty = true;
+  drawForwardRows();
+  const inputs = document.querySelectorAll("#fwdBody input.name");
+  if (inputs.length) inputs[inputs.length - 1].focus();
+}
+async function saveForwards() {
+  const btn = $("btnFwdSave"); btn.disabled = true;
+  try {
+    const r = await postJSON("api/forwards", { forwards: fwdRules });
+    if (failed(r)) { btn.disabled = false; return; }
+    fwdDirty = false;
+    toast(t("fwdSaved"));
+  } catch (e) { toast(e.message, true); btn.disabled = false; return; }
+  refresh();
+}
+
+// ------------------------------------------------------------ Kacheln & Tabellen
+function renderTiles(s) {
+  const running = s.service.state === "running";
+  $("tVersion").textContent = s.nebulaVersion || "–";
+  $("tVersionHint").textContent = s.config.amLighthouse ? t("roleLh") : (s.config.present ? t("roleNode") : t("noConfig"));
+
+  if (s.self) {
+    $("tSelf").textContent = stripPrefix((s.self.ips || [])[0]) || s.self.name || "–";
+    $("tSelfHint").textContent = (s.self.name || "") + (s.self.groups && s.self.groups.length ? " · " + s.self.groups.join(", ") : "");
+  } else {
+    $("tSelf").textContent = "–";
+    $("tSelfHint").textContent = running ? t("waitNebula") : t("notRunning");
+  }
+
+  const lhs = s.lighthouses || [];
+  const pinged = lhs.filter((l) => l.ping);
+  const okp = pinged.filter((l) => l.ping.recv > 0);
+  if (s.config.amLighthouse && lhs.length === 0) {
+    $("tPing").textContent = "—";
+    $("tPingHint").textContent = t("selfIsLh");
+  } else if (!lhs.length) {
+    $("tPing").textContent = "–";
+    $("tPingHint").textContent = s.config.present ? t("noLhCfg") : "";
+  } else if (!pinged.length) {
+    $("tPing").textContent = "…";
+    $("tPingHint").textContent = running ? t("measuring") : t("notRunning");
+  } else if (!okp.length) {
+    $("tPing").innerHTML = '<span style="color:var(--bad)">' + t("noAnswer") + "</span>";
+    $("tPingHint").textContent = tx(pinged[0].ping.error);
+  } else {
+    const best = okp.reduce((a, b) => (a.ping.avgMs <= b.ping.avgMs ? a : b));
+    $("tPing").textContent = fmtMs(best.ping.avgMs);
+    $("tPingHint").textContent = t("reachable", okp.length, lhs.length) + " · " + best.vpnIp;
+  }
+
+  const hosts = s.hosts || [];
+  const d = hosts.filter((h) => h.mode === "direct").length;
+  const r = hosts.filter((h) => h.mode === "relay").length;
+  const p = hosts.length - d - r;
+  $("tConn").textContent = String(d + r);
+  $("tConnHint").textContent = t("connHint", d, r) + (p ? t("connPending", p) : "");
+}
+
+function modeBadge(mode) {
+  const key = { direct: "mDirect", relay: "mRelay", pending: "mPending", none: "mNone" }[mode];
+  return '<span class="badge ' + esc(mode) + '">' + esc(key ? t(key) : mode) + "</span>";
+}
+
+function table(headers, rows) {
+  return '<div class="table-wrap"><table><thead><tr>' +
+    headers.map((h) => (h.num ? '<th class="num">' : "<th>") + esc(h.label || h) + "</th>").join("") +
+    "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
+}
+
+function renderLighthouses(s) {
+  const lhs = s.lighthouses || [];
+  $("lhCount").textContent = lhs.length ? "(" + lhs.length + ")" : "";
+  $("lhNote").textContent = lhs.length ? t("lhNote") : "";
+  if (!lhs.length) {
+    $("lhBody").innerHTML = '<div class="empty">' + (s.config.amLighthouse ? t("lhSelf") : (s.config.present ? t("lhNoneCfg") : t("noCfgYet"))) + "</div>";
+    return;
+  }
+  const rows = lhs.map((l) => {
+    const p = l.ping;
+    let ping = '<span class="muted">–</span>', mm = "", loss = "";
+    if (p) {
+      if (p.recv > 0) {
+        ping = dotHtml(p.avgMs < 80 ? "ok" : p.avgMs < 200 ? "warn" : "bad", 6) + fmtMs(p.avgMs);
+        mm = fmtMs(p.minMs) + " / " + fmtMs(p.maxMs);
+      } else {
+        ping = '<span style="color:var(--bad)" title="' + esc(tx(p.error)) + '">' + t("noAnswer") + "</span>";
+      }
+      loss = Math.round((1 - p.recv / Math.max(p.sent, 1)) * 100) + " %";
+    }
+    return "<tr><td class='mono'>" + esc(l.vpnIp) + (l.name ? "<div class='sub'>" + esc(l.name) + "</div>" : "") + "</td>" +
+      "<td class='mono'>" + (l.underlay.length ? l.underlay.map(esc).join("<br>") : "<span class='muted'>–</span>") + "</td>" +
+      "<td>" + modeBadge(l.tunnel) + (l.remote ? "<div class='sub mono'>" + esc(l.remote) + "</div>" : "") + "</td>" +
+      "<td class='num'>" + ping + "</td><td class='num muted'>" + mm + "</td><td class='num'>" + loss + "</td></tr>";
+  });
+  $("lhBody").innerHTML = table(["Lighthouse", t("thPublic"), t("thTunnel"), { label: "Ping", num: true },
+    { label: "Min / Max", num: true }, { label: t("thLoss"), num: true }], rows);
+}
+
+function renderHosts(s) {
+  const hosts = s.hosts || [];
+  $("hostCount").textContent = hosts.length ? "(" + hosts.length + ")" : "";
+  $("hostNote").textContent = s.updatedAt && hosts.length ? t("asOf", new Date(s.updatedAt).toLocaleTimeString(locale())) : "";
+  if (!hosts.length) {
+    $("hostBody").innerHTML = '<div class="empty">' + esc(s.service.state !== "running" ? t("notRunningDot") : t("noTunnels")) + "</div>";
+    return;
+  }
+  const rows = hosts.map((x) => {
+    let ep = '<span class="muted">–</span>';
+    if (x.mode === "direct") ep = esc(x.remote);
+    else if (x.mode === "relay") ep = esc(t("via", x.relays.join(", ")));
+    else if (x.remoteAddrs.length) ep = '<span class="muted">' + x.remoteAddrs.map(esc).join(", ") + "</span>";
+    return "<tr><td>" + esc(x.name || "–") + (x.lighthouse ? ' <span class="badge lh">Lighthouse</span>' : "") + "</td>" +
+      "<td class='mono'>" + esc(x.vpnIp) + "</td><td>" + modeBadge(x.mode) + "</td>" +
+      "<td class='mono'>" + ep + "</td><td class='muted'>" + esc((x.groups || []).join(", ")) + "</td></tr>";
+  });
+  $("hostBody").innerHTML = table(["Name", "Nebula-IP", t("thConn"), t("thEndpoint"), t("thGroups")], rows);
+}
+
+// ------------------------------------------------------------ Dienst
+async function svc(action) {
+  if (action === "stop" && !confirm(t("confirmStop"))) return;
+  ["btnStart", "btnStop", "btnRestart"].forEach((b) => ($(b).disabled = true));
+  try {
+    const r = await api("api/service/" + action, { method: "POST" });
+    if (!failed(r)) toast(t({ start: "started", stop: "stopped", restart: "restarted" }[action]));
+  } catch (e) { toast(e.message, true); }
+  setTimeout(refresh, 400);
+}
+
+// ------------------------------------------------------------ Konfiguration
+function renderCfgState(r) {
+  $("cfgState").textContent = r.exists ? t("cfgInstalled") + (r.modTime ? " · " + fmtTime(r.modTime) : "") : t("cfgNone");
+  $("cfgDownload").hidden = !r.exists;
+}
+
+async function loadConfig(silent) {
+  try {
+    const r = await api("api/config");
+    lastCfg = r;
+    if (r.exists) $("cfgText").value = r.config;
+    else if (!silent) toast(t("noCfgYet"));
+    renderCfgState(r);
+  } catch (e) { if (!silent) toast(e.message, true); }
+}
+
+$("cfgFile").addEventListener("change", (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  if (f.size > 1024 * 1024) { toast(t("fileTooBig"), true); return; }
+  const rd = new FileReader();
+  rd.onload = () => { $("cfgText").value = rd.result; toast(t("fileLoaded", f.name)); $("cfgResult").innerHTML = ""; };
+  rd.readAsText(f);
+  ev.target.value = "";
+});
+
+function showResult(r, okTitle, badTitle) {
+  const ok = !!r.ok;
+  let html = '<div class="result ' + (ok ? "ok" : "bad") + '"><span class="title">' + esc(ok ? okTitle : (tx(r.error) || badTitle)) + "</span>";
+  if (r.notes && r.notes.length) html += esc(r.notes.map(tx).join("\n")) + "\n\n";
+  html += esc(tx(r.output)) + "</div>";
+  $("cfgResult").innerHTML = html;
+}
+
+// Sperrt einen Knopf während einer Aktion und zeigt solange busyKey an.
+async function busy(id, busyKey, fn) {
+  const btn = $(id), key = btn.dataset.i18n;
+  btn.disabled = true; btn.textContent = t(busyKey);
+  try { await fn(); } catch (e) { toast(e.message, true); }
+  btn.disabled = false; btn.textContent = t(key);
+}
+
+function testConfig() {
+  return busy("btnTest", "cfgTesting", async () => {
+    const r = await postJSON("api/config/test", { config: $("cfgText").value });
+    showResult(r, t("cfgValid"), t("cfgInvalid"));
+  });
+}
+
+async function installConfig() {
+  if (!$("cfgText").value.trim()) { toast(t("cfgEmpty"), true); return; }
+  if (!confirm(t("confirmInstall"))) return;
+  await busy("btnInstall", "cfgInstalling", async () => {
+    const r = await postJSON("api/config/install", { config: $("cfgText").value });
+    showResult(r, t("installedOk"), t("installFailed"));
+    if (r.ok) { toast(t("cfgInstalledToast")); loadConfig(true); }
+  });
+  setTimeout(refresh, 800);
+}
+
+// ------------------------------------------------------------ PKI
+async function loadPki() {
+  let r;
+  try { r = await api("api/pki"); } catch (e) { return; }
+  const have = {};
+  (r.files || []).forEach((f) => (have[f.name] = f));
+  let h = "";
+  for (const p of PKI) {
+    const f = have[p.name];
+    h += '<div class="pki-slot"><div class="name">' + esc(t(p.label)) + ' <span class="muted small">' + esc(p.name) + "</span></div>" +
+      '<div class="path">pki.' + p.key + ": " + esc(r.dir + "/" + p.name) + "</div>" +
+      '<div class="row" style="margin-top:0">' +
+      '<input type="file" hidden id="pki_' + p.key + '" onchange="uploadPki(this, \'' + p.name + '\')">' +
+      '<button onclick="$(\'pki_' + p.key + '\').click()">' + t(f ? "replace" : "upload") + "</button>" +
+      (f ? '<button class="ghost danger" onclick="deletePki(\'' + p.name + '\')">' + t("del") + "</button>" : "") +
+      '<span class="state ' + (f ? "" : "muted") + '">' + (f ? dotHtml("ok", 5) + t("present") : t("missing")) + "</span></div></div>";
+  }
+  $("pkiGrid").innerHTML = h;
+  const dir = esc(r.dir);
+  $("pkiHint").innerHTML = t("pkiHint") + " <code>pki: { " + PKI.map((p) => p.key + ": " + dir + "/" + p.name).join(", ") + " }</code>" +
+    ' <button class="ghost" onclick="insertPkiPaths(\'' + dir + '\')">' + t("pkiInsert") + "</button>";
+}
+
+async function uploadPki(input, name) {
+  const f = input.files[0];
+  input.value = "";
+  if (!f) return;
+  try {
+    const r = await api("api/pki?name=" + encodeURIComponent(name), { method: "POST", body: await f.text() });
+    if (!failed(r)) toast(t("saved", name));
+  } catch (e) { toast(e.message, true); }
+  loadPki();
+}
+
+async function deletePki(name) {
+  if (!confirm(t("confirmDelete", name))) return;
+  try { failed(await api("api/pki?name=" + encodeURIComponent(name), { method: "DELETE" })); }
+  catch (e) { toast(e.message, true); }
+  loadPki();
+}
+
+// Ersetzt bzw. ergänzt den pki-Abschnitt im Editor mit den Pfaden der hochgeladenen Dateien.
+function insertPkiPaths(dir) {
+  const block = "pki:\n" + PKI.map((p) => "  " + p.key + ": " + dir + "/" + p.name + "\n").join("");
+  const lines = $("cfgText").value.replace(/\r\n/g, "\n").split("\n");
+  const out = [];
+  let skipping = false, replaced = false;
+  for (const l of lines) {
+    const top = l.length && !/^[\s#]/.test(l);
+    if (top && /^pki\s*:/.test(l)) { skipping = true; if (!replaced) { out.push(block.trimEnd()); replaced = true; } continue; }
+    if (top) skipping = false;
+    if (!skipping) out.push(l);
+  }
+  let text = out.join("\n");
+  if (!replaced) text = block + "\n" + text;
+  $("cfgText").value = text;
+  toast(t(replaced ? "pkiReplaced" : "pkiInserted"));
+}
+
+// ------------------------------------------------------------ Logs
+async function loadLogs() {
+  if (!$("logFollow").checked) return;
+  let r;
+  try { r = await api("api/logs?n=400"); } catch (e) { return; }
+  const box = $("logBox");
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.innerHTML = (r.lines || []).map((l) => {
+    let c = "";
+    if (/level=(error|fatal)|\bERRO|panic/i.test(l)) c = "l-err";
+    else if (/level=warn|\bWARN/i.test(l)) c = "l-warn";
+    else if (l.includes("[webui]")) c = "l-web";
+    return c ? '<span class="' + c + '">' + esc(l) + "</span>" : esc(l);
+  }).join("\n") || '<span class="muted">' + t("noOutput") + "</span>";
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+applyLang();
+refresh();
+loadPki();
+loadLogs();
+setInterval(refresh, 3000);
+setInterval(loadLogs, 3000);
+</script>
+</body>
+</html>
