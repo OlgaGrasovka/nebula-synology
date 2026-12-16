@@ -63,14 +63,6 @@ Wer von einer älteren Version mit Einrichtungsskript kommt, kann die Aufgabe im
 
 `/var/packages/nebula/var/`: `config/config.yml` (vorherige Version: `config.yml.bak`), `pki/`, `forwards.json`, `nebula.log`, `webui.log`.
 
-## Sicherheit
-
-Die Oberfläche hat wie gewünscht **keinen Passwortschutz**. Wer Port 4243 erreicht, kann die Konfiguration ersetzen und Weiterleitungen
-ändern. Port 4243 daher nicht ins Internet weiterleiten und ggf. in der DSM-Firewall auf das LAN beschränken.
-
-Ändernde Anfragen (POST/DELETE) brauchen den Header `X-Nebula-UI`. Die Oberfläche setzt ihn selbst; fremde Webseiten können
-ihn nicht setzen. So kann eine im Browser geöffnete Seite nicht heimlich eine Konfiguration installieren (CSRF-Schutz).
-
 ## Entwicklung
 
 ```powershell
