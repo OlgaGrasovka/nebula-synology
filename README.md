@@ -2,8 +2,8 @@
 
 **Deutsch** · [English](README.en.md)
 
-Synology-Paket für [Nebula](https://github.com/slackhq/nebula) 1.12 mit Weboberfläche auf **Port 4243** (ohne Passwort).
-Das Paket läuft vollständig als eigener Paket-Benutzer `nebula`. Es braucht weder root noch ein TUN-Gerät und keine Aufgabe im Aufgabenplaner.
+Synology-Paket für [Nebula](https://github.com/slackhq/nebula) 1.12 mit Weboberfläche auf **Port 4243**.
+Das Paket läuft vollständig als eigener Paket-Benutzer `nebula`.
 
 ## Funktionen
 
