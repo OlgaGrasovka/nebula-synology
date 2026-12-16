@@ -1,4 +1,4 @@
-# Nebula für Synology (DSM 7.2+), ohne Root-Rechte
+# Nebula für Synology (DSM 7.2+)
 
 **Deutsch** · [English](README.en.md)
 
@@ -15,7 +15,7 @@ Das Paket läuft vollständig als eigener Paket-Benutzer `nebula`. Es braucht we
 - Start, Stopp, Neustart, Live-Protokoll und automatischer Neustart nach Fehlern
 - Oberfläche auf Deutsch und Englisch (Knopf oben rechts; Standard nach Browsersprache)
 
-## So funktioniert es ohne root
+## Anleitung
 
 Nebula ist als Go-Bibliothek in das Programm `nebula-webui` eingebaut und läuft mit einem eigenen Netzwerk-Stack (gVisor) statt einer
 virtuellen Netzwerkkarte. Daraus folgt:
@@ -29,7 +29,7 @@ virtuellen Netzwerkkarte. Daraus folgt:
 Die Nebula-Firewall (`firewall.inbound` in der config.yml) muss die weitergeleiteten Ports zulassen. Weitergeleitete Verbindungen
 kommen bei DSM von 127.0.0.1 an.
 
-## Bauen
+## Erstellen
 
 Voraussetzungen: Python 3.8+ und Go (Version laut `webui/go.mod`). Beim ersten Bauen lädt Go die Abhängigkeiten.
 
@@ -78,8 +78,6 @@ cd webui
 go test ./...                                         # inkl. Ende-zu-Ende-Test mit zwei Nebula-Knoten
 $env:NEBULA_UI_ADDR="127.0.0.1:4243"; go test -run TestEndToEnd -timeout 15m .   # Oberfläche mit echten Daten ansehen
 ```
-
-Veröffentlichen auf GitHub und Releases: siehe [GITHUB-ANLEITUNG.md](GITHUB-ANLEITUNG.md).
 
 ## Lizenz
 
