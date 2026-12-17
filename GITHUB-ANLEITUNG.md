@@ -14,6 +14,7 @@ gebaut werden und wie ein neues Release entsteht.
 | `.gitattributes` | erzwingt LF-Zeilenenden, damit die Shell-Skripte auf dem NAS laufen |
 | `.github/workflows/build.yml` | GitHub Actions: Tests, Paketbau und Releases |
 | `.github/release-notes/` | Beschreibungstexte für die Releases (eine Datei pro Tag) |
+| `docs/screenshot-de.png`, `docs/screenshot-en.png` | Screenshots der Weboberfläche für die beiden READMEs |
 | `build.py`, `spk/`, `webui/`, `icons/` | Quellcode und Paketdateien |
 
 Die fertigen `.spk`-Dateien gehören **nicht** in den Quellcode des Repositorys, sondern als Download in ein **Release**
@@ -51,7 +52,7 @@ Wer lieber mit Maus arbeitet, kann statt der Befehle unten auch **GitHub Desktop
 3. **Keine** README, keine `.gitignore` und keine Lizenz anlegen lassen – das alles ist schon im Projekt.
 4. *Create repository* klicken und die angezeigte Adresse kopieren, z. B. `https://github.com/<benutzer>/nebula-synology.git`.
 
-Vorschlag für die Beschreibung: *Nebula VPN als Synology-Paket für DSM 7.2+ mit Weboberfläche, ohne Root-Rechte*.
+Vorschlag für die Beschreibung: *Nebula VPN als Synology-Paket für DSM 7.2+ mit Weboberfläche*.
 Passende Topics: `nebula`, `synology`, `dsm`, `spk`, `vpn`, `overlay-network`.
 
 ## 3. Projekt hochladen
