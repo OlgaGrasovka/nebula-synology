@@ -275,7 +275,7 @@ const I18N = {
     measuring: "messe …", noAnswer: "keine Antwort", reachable: "{0} von {1} erreichbar",
     connHint: "{0} direkt · {1} Relay", connPending: " · {0} verbindend",
     mDirect: "Direkt", mRelay: "Relay", mPending: "Verbindet …", mNone: "Kein Tunnel",
-    lhNote: "Ping über den Nebula-Tunnel, alle 10 s", lhSelf: "Dieser Knoten ist selbst ein Lighthouse.",
+    lhNote: "Ping über den Nebula-Tunnel, alle 10 s", lhSelf: "Dieser Knoten ist selbst ein Lighthouse.", selfRoutes: "Routing ins NAS-Netz: {0}",
     lhNoneCfg: "In der Konfiguration sind keine <code>lighthouse.hosts</code> eingetragen.", noCfgYet: "Noch keine Konfiguration installiert.",
     thPublic: "Öffentliche Adresse", thTunnel: "Tunnel", thLoss: "Verlust",
     asOf: "Stand {0}", noTunnels: "Keine aktiven Tunnel.", notRunningDot: "Nebula läuft nicht.",
@@ -329,7 +329,7 @@ const I18N = {
     measuring: "measuring …", noAnswer: "no answer", reachable: "{0} of {1} reachable",
     connHint: "{0} direct · {1} relay", connPending: " · {0} connecting",
     mDirect: "Direct", mRelay: "Relay", mPending: "Connecting …", mNone: "No tunnel",
-    lhNote: "Ping through the Nebula tunnel, every 10 s", lhSelf: "This node is a lighthouse itself.",
+    lhNote: "Ping through the Nebula tunnel, every 10 s", lhSelf: "This node is a lighthouse itself.", selfRoutes: "Routing into the NAS network: {0}",
     lhNoneCfg: "The configuration has no <code>lighthouse.hosts</code> entries.", noCfgYet: "No configuration installed yet.",
     thPublic: "Public address", thTunnel: "Tunnel", thLoss: "Loss",
     asOf: "as of {0}", noTunnels: "No active tunnels.", notRunningDot: "Nebula is not running.",
@@ -575,7 +575,9 @@ function renderTiles(s) {
 
   if (s.self) {
     $("tSelf").textContent = stripPrefix((s.self.ips || [])[0]) || s.self.name || "–";
-    $("tSelfHint").textContent = (s.self.name || "") + (s.self.groups && s.self.groups.length ? " · " + s.self.groups.join(", ") : "");
+    const routes = (s.self.routes || []).join(", ");
+    $("tSelfHint").textContent = [s.self.name, (s.self.groups || []).join(", "), routes && "→ " + routes].filter(Boolean).join(" · ");
+    $("tSelfHint").title = routes ? t("selfRoutes", routes) : "";
   } else {
     $("tSelf").textContent = "–";
     $("tSelfHint").textContent = running ? t("waitNebula") : t("notRunning");

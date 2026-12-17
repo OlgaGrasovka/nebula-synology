@@ -1,9 +1,11 @@
-# Nebula for Synology (DSM 7.2+), without root privileges
+# Nebula for Synology (DSM 7.2+)
 
 [Deutsch](README.md) · **English**
 
 Synology package for [Nebula](https://github.com/slackhq/nebula) 1.12 with a web interface on **port 4243** (no password).
-The package runs entirely as its own package user `nebula`. It needs neither root nor a TUN device, and no task in the Task Scheduler.
+The package runs entirely as its own package user `nebula`. It works without a TUN device and without a task in the Task Scheduler.
+
+![Web interface of the package: Nebula version, lighthouse ping, connected clients and port forwards](docs/screenshot-en.png)
 
 ## Features
 
@@ -15,7 +17,7 @@ The package runs entirely as its own package user `nebula`. It needs neither roo
 - Start, stop, restart, live log and automatic restart after errors
 - Interface in German and English (button in the top right corner; defaults to the browser language)
 
-## How it works without root
+## How it works
 
 Nebula is built into the `nebula-webui` program as a Go library and runs with its own network stack (gVisor) instead of a
 virtual network interface. As a result:
@@ -23,11 +25,27 @@ virtual network interface. As a result:
 | works | does not work |
 |---|---|
 | Other devices reach forwarded TCP services of the NAS through its Nebula IP | The NAS itself cannot open connections to other Nebula devices (e.g. Hyper Backup over Nebula) |
-| Ping to the Nebula IP of the NAS | UDP services of the NAS over Nebula |
-| Lighthouse, relay and NAT traversal as usual | `tun.unsafe_routes` (routing into the LAN behind the NAS) |
+| Ping to the Nebula IP of the NAS | UDP services on the Nebula IP of the NAS |
+| Lighthouse, relay and NAT traversal as usual | Ping to devices in the LAN behind the NAS |
+| Access to the LAN behind the NAS (TCP and UDP, see below) | `tun.unsafe_routes` in the config of the NAS itself |
 
 The Nebula firewall (`firewall.inbound` in config.yml) must allow the forwarded ports. In DSM, forwarded connections
 appear to come from 127.0.0.1.
+
+### Access to the NAS network (subnet routing)
+
+Other Nebula devices can reach devices in the LAN of the NAS through the NAS, e.g. `192.168.1.0/24`. To set this up:
+
+1. **Certificate of the NAS** with the LAN as an "unsafe network":
+   `nebula-cert sign -name synology -networks 10.42.0.10/24 -unsafe-networks 192.168.1.0/24`
+2. **Firewall of the NAS:** a rule in `firewall.inbound` needs `local_cidr` with the LAN, e.g.
+   `- { port: any, proto: any, group: laptops, local_cidr: 192.168.1.0/24 }`
+3. **Config of the other devices:** route the LAN through the Nebula IP of the NAS under `tun.unsafe_routes`:
+   `- { route: 192.168.1.0/24, via: 10.42.0.10 }`
+
+The NAS accepts TCP and UDP connections to these addresses and opens them to the target in the LAN itself. In the LAN they
+therefore come from the LAN IP of the NAS, so the router needs no return route. Ping (ICMP) into the LAN does not work. The
+interface shows the routed networks in the "This node" tile.
 
 ## Building
 

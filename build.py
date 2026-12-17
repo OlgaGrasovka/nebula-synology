@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut Synology-Pakete (.spk) für Nebula (DSM 7.2+), die ohne Root-Rechte laufen.
+"""Baut Synology-Pakete (.spk) für Nebula (DSM 7.2+), die als Paket-Benutzer laufen.
 
 Nebula ist als Go-Bibliothek in das Programm nebula-webui eingebaut (Version laut webui/go.mod).
 Voraussetzungen: Python 3.8+, Go (Version laut webui/go.mod).
@@ -131,7 +131,7 @@ def build_spk(arch, version):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--arch", choices=sorted(ARCHS) + ["all"], default="all")
-    ap.add_argument("--rev", type=int, default=7, help="Paket-Revision (Standard 7)")
+    ap.add_argument("--rev", type=int, default=8, help="Paket-Revision (Standard 8)")
     args = ap.parse_args()
 
     if shutil.which("go") is None:

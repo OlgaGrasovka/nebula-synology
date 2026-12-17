@@ -66,8 +66,8 @@ func prepareConfig(text string) (string, []Msg) {
 	c := config.NewC(discardLog)
 	if err := c.LoadString(text); err == nil {
 		if hasUnsafeRoutes(c) {
-			notes = append(notes, T("tun.unsafe_routes wird im Userspace-Modus nicht unterstützt (keine Routen ins NAS-Netz).",
-				"tun.unsafe_routes is not supported in userspace mode (no routes into the NAS network)."))
+			notes = append(notes, T("tun.unsafe_routes hat auf dem NAS keine Wirkung. Für den Zugriff ins NAS-Netz gehört das Netz als unsafe network ins Zertifikat des NAS und unsafe_routes in die Config der anderen Geräte.",
+				"tun.unsafe_routes has no effect on the NAS. To reach the NAS network, add the network to the NAS certificate as an unsafe network and put unsafe_routes into the config of the other devices."))
 		}
 		if c.GetBool("sshd.enabled", false) {
 			if l := c.GetString("sshd.listen", ""); strings.HasSuffix(l, ":22") {

@@ -1,5 +1,6 @@
 // Angepasste Kopie von github.com/slackhq/nebula/service (v1.12.0), MIT-Lizenz, siehe LICENSE-nebula.
-// Erweitert um Ping (ICMP-Echo) über den Userspace-Netzwerk-Stack.
+// Erweitert um Ping (ICMP-Echo) über den Userspace-Netzwerk-Stack und um
+// Subnetz-Routing ins NAS-Netz (route.go).
 
 package nebsvc
 
@@ -8,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/netip"
@@ -33,9 +35,20 @@ import (
 
 const nicID = 1
 
+// userDevice ist der Teil von *overlay.UserDevice, den der Service braucht. Als Interface,
+// damit Tests ein Gerät mit eigenen Routen (unsafe_routes) unterschieben können.
+type userDevice interface {
+	overlay.Device
+	Pipe() (*io.PipeReader, *io.PipeWriter)
+}
+
 type Service struct {
 	control *nebula.Control
 	ipstack *stack.Stack
+
+	// routes sind die „unsafe networks“ aus dem eigenen Zertifikat, own die eigenen Nebula-Adressen.
+	routes []netip.Prefix
+	own    map[netip.Addr]struct{}
 
 	// done is closed once the forwarding goroutines have exited and the
 	// netstack is torn down, at which point err holds the first fatal error.
@@ -59,7 +72,7 @@ type listenerKey struct {
 
 func New(control *nebula.Control) (_ *Service, reterr error) {
 	// Check this before Start so a failure doesn't leave a running nebula
-	device, ok := control.Device().(*overlay.UserDevice)
+	device, ok := control.Device().(userDevice)
 	if !ok {
 		return nil, errors.New("must be using user device")
 	}
@@ -133,6 +146,28 @@ func New(control *nebula.Control) (_ *Service, reterr error) {
 			}
 			return nil, fmt.Errorf("error creating IP %s: %s", ipNet.Addr(), err)
 		}
+	}
+
+	// Subnetz-Routing: Pakete an die Netze aus dem Zertifikat annehmen (promiscuous) und
+	// Antworten mit deren Absenderadresse zurückschicken (spoofing).
+	s.own = map[netip.Addr]struct{}{}
+	for _, ipNet := range device.Networks() {
+		s.own[ipNet.Addr().Unmap()] = struct{}{}
+	}
+	if nets := device.Networks(); len(nets) > 0 {
+		if c := control.GetCertByVpnIp(nets[0].Addr()); c != nil {
+			s.routes = c.UnsafeNetworks()
+		}
+	}
+	if len(s.routes) > 0 {
+		if err := s.ipstack.SetPromiscuousMode(nicID, true); err != nil {
+			return nil, fmt.Errorf("could not enable promiscuous mode: %v", err)
+		}
+		if err := s.ipstack.SetSpoofing(nicID, true); err != nil {
+			return nil, fmt.Errorf("could not enable spoofing: %v", err)
+		}
+		udpFwd := udp.NewForwarder(s.ipstack, s.udpHandler)
+		s.ipstack.SetTransportProtocolHandler(udp.ProtocolNumber, udpFwd.HandlePacket)
 	}
 
 	const tcpReceiveBufferSize = 0
@@ -365,6 +400,11 @@ func (s *Service) closeListeners() {
 
 func (s *Service) tcpHandler(r *tcp.ForwarderRequest) {
 	endpointID := r.ID()
+
+	if dst, ok := s.routedTarget(endpointID.LocalAddress); ok {
+		s.proxyTCP(r, dst)
+		return
+	}
 
 	key := listenerKey{proto: ipv4.ProtocolNumber, port: endpointID.LocalPort}
 	if endpointID.LocalAddress.Len() == net.IPv6len {

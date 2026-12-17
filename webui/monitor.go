@@ -36,6 +36,7 @@ type SelfInfo struct {
 	IPs      []string `json:"ips"`
 	Groups   []string `json:"groups"`
 	NotAfter string   `json:"notAfter"`
+	Routes   []string `json:"routes"` // Netze ins NAS-Netz (unsafe networks des Zertifikats)
 }
 
 type HostEntry struct {
@@ -212,13 +213,16 @@ func collectSelf(ctrl *nebula.Control) *SelfInfo {
 	if len(nets) == 0 {
 		return nil
 	}
-	si := &SelfInfo{IPs: []string{}}
+	si := &SelfInfo{IPs: []string{}, Routes: []string{}}
 	for _, n := range nets {
 		si.IPs = append(si.IPs, n.String())
 	}
 	if c := ctrl.GetCertByVpnIp(nets[0].Addr()); c != nil {
 		si.Name, si.Groups = certInfo(c)
 		si.NotAfter = c.NotAfter().Format(time.RFC3339)
+		for _, n := range c.UnsafeNetworks() {
+			si.Routes = append(si.Routes, n.String())
+		}
 	}
 	return si
 }
