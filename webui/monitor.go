@@ -198,9 +198,9 @@ func collectHosts(ctrl *nebula.Control, cfg ConfigInfo) []HostEntry {
 	for _, hi := range ctrl.ListHostmapHosts(false) {
 		add(hi, false)
 	}
-	for _, hi := range ctrl.ListHostmapHosts(true) {
-		add(hi, true)
-	}
+	// Die Liste der laufenden Handshakes (ListHostmapHosts(true)) wird bewusst nicht abgefragt:
+	// In Nebula 1.12.0 sortiert sie die Adressliste ohne Sperre, während der Handshake sie liest
+	// (Data Race, vom Race-Detector in CI gefunden).
 	sort.Slice(hosts, func(i, j int) bool { return ipLess(hosts[i].VpnIP, hosts[j].VpnIP) })
 	if hosts == nil {
 		hosts = []HostEntry{}
